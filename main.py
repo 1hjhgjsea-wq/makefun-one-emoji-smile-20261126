@@ -37,12 +37,23 @@ OUTPUT_PATH = "/output/entry.txt"
 
 
 def main() -> None:
+    # Guard: the entry must be exactly one emoji -- exactly one
+    # Unicode character, inside the gate's 1-8 character window, and
+    # not whitespace. Fail loudly instead of writing an invalid entry.
+    if len(EMOJI) != 1 or not 1 <= len(EMOJI) <= 8 or EMOJI.isspace():
+        raise SystemExit(f"invalid entry: expected exactly one emoji, got {EMOJI!r}")
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     # Write exactly one character and nothing else: no trailing
     # newline, no extra whitespace. newline="" keeps the write
     # byte-exact on every platform.
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
         f.write(EMOJI)
+    # Verify: read the written file back and compare it to the entry.
+    # Any mismatch (wrong bytes, extra characters, a newline) means
+    # the entry on disk is not the one we chose, so exit non-zero.
+    with open(OUTPUT_PATH, "r", encoding="utf-8", newline="") as f:
+        if f.read() != EMOJI:
+            raise SystemExit("verification failed: /output/entry.txt does not match the entry")
 
 
 if __name__ == "__main__":
